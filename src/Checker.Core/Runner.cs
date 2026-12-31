@@ -24,7 +24,7 @@ namespace Checker.Core
             {
                 var r = new CheckResult {
                     Id = check.Id, Title = check.Title, Impact = check.Impact,
-                    Method = "local_read", Authorization = "pending",
+                    Method = check.Method, Authorization = "pending",
                     NextAction = "Validar con el responsable autorizado."
                 };
                 if (token.IsCancellationRequested || overall.ElapsedMilliseconds >= 30000)
@@ -46,7 +46,8 @@ namespace Checker.Core
                     r.Status = observation.Status;
                     r.Evidence = observation.Evidence;
                     r.NextAction = observation.NextAction;
-                    if (sw.ElapsedMilliseconds > check.BudgetMs)
+                    r.Diagnostic = observation.Diagnostic;
+                    if (sw.ElapsedMilliseconds > check.BudgetMs && r.Diagnostic == null)
                     {
                         partial = true;
                         r.Diagnostic = Failure.Classify(new TimeoutException(), "check", check.Operation, lastCompleted);

@@ -1,4 +1,8 @@
-# Estado de implementación 0.1.0
+# Estado de implementación 0.2.0
+
+Ver [alcance 0.2.0](v0.2.md) para las nuevas lecturas locales, menú, IP local separada, probes explícitos y ficha de revisión. La validación en destino sigue pendiente.
+
+## Registro histórico 0.1.0
 
 - EC-T01: contrato inicial, estados, documentación y clasificación de errores.
 - EC-T02: runner/CLI y nueve lecturas locales básicas (EC-S01/02/03/04/07, EC-R01, EC-N01/02/03).

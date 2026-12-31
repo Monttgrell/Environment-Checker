@@ -74,15 +74,15 @@ jobs:
           Copy-Item README.md "$stage/README.md"
           Copy-Item fallback/checker.html, fallback/manual-checklist.md "$stage/fallback"
           Set-Content -Path "$stage/BUILD.txt" -Value @(
-            'Environment Checker 0.1.0 - unsigned test candidate'
+            'Environment Checker 0.2.0 - unsigned test candidate'
             "Source commit: $env:GITHUB_SHA"
             'Requires .NET Framework 4.8 or compatible runtime.'
             'Use only in an authorized environment.'
           ) -Encoding utf8
-          $zip = "$out/EnvironmentChecker-v0.1.0-portable.zip"
+          $zip = "$out/EnvironmentChecker-v0.2.0-portable.zip"
           Compress-Archive -Path "$stage/*" -DestinationPath $zip
           $hash = (Get-FileHash -Path $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          Set-Content -Path "$zip.sha256" -Value "$hash  EnvironmentChecker-v0.1.0-portable.zip" -Encoding ascii
+          Set-Content -Path "$zip.sha256" -Value "$hash  EnvironmentChecker-v0.2.0-portable.zip" -Encoding ascii
           $unpacked = './dist/verify-package'
           Expand-Archive -Path $zip -DestinationPath $unpacked
           & "$unpacked/Checker.Cli.exe" --help

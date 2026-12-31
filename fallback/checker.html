@@ -11,7 +11,7 @@ body{font:16px/1.55 system-ui,sans-serif;background:#f5f6f8;color:#182338;margin
 </head>
 <body><main>
 <h1>Environment Checker — Ficha manual</h1>
-<p class="note">Registro local independiente del ejecutable · v0.1.0</p>
+<p class="note">Registro local independiente del ejecutable · v0.2.0</p>
 <section class="notice"><strong>Solo diagnóstico autorizado.</strong> Si el ejecutable fue bloqueado, no vuelvas a intentar la ejecución ni eludir controles. Registra únicamente la evidencia visible y permitida. No ingreses IP, MAC, nombres de usuario/equipo, rutas, URLs internas, credenciales ni datos operacionales. No se realiza una inspección automática ni comunicación de red. Si no hay evidencia suficiente, selecciona causa indeterminada.</section>
 <section>
 <h2>Registro de incidente</h2>
@@ -40,7 +40,7 @@ const value=id=>byId(id).value.trim();
 function buildRecord(values, date) {
   if (!values.consent) throw new Error("Se requiere confirmación del registro autorizado.");
   return {
-    schema_version:"1.0",checker_version:"0.1.0",mode:"manual",timestamp:date,
+    schema_version:"1.0",checker_version:"0.2.0",mode:"manual",timestamp:date,
     run_state:values.state,checks:[{id:values.check || "EC-R04",status:"manual_review",
       method:"manual",authorization:values.auth,diagnostic:{
       stage:values.stage,operation:values.operation || "no especificada",

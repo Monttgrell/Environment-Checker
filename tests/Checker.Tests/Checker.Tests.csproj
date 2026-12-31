@@ -5,5 +5,5 @@
     <OutputType>Exe</OutputType>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
-  <ItemGroup><ProjectReference Include="..\..\src\Checker.Core\Checker.Core.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="..\..\src\Checker.Core\Checker.Core.csproj" /><ProjectReference Include="..\..\src\Checker.Cli\Checker.Cli.csproj" /></ItemGroup>
 </Project>

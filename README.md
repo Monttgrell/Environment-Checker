@@ -1,6 +1,6 @@
 # Environment Checker
 
-Base inicial 0.1.0 de la utilidad, conforme a la especificación técnica pública v0.3.
+Versión 0.2.0 de la utilidad, conforme a la especificación técnica pública v0.3.
 Es una utilidad CLI offline de diagnóstico de compatibilidad, no una herramienta de auditoría ni de evasión de controles.
 
 ## Estado actual
@@ -11,9 +11,8 @@ lecturas locales básicas de Windows, arquitectura, CPU lógica, memoria, zona h
 runtime Framework y estado de conectividad/IPv4/IPv6 (sin direcciones ni conexiones).
 Incluye formulario manual independiente para los casos en que el EXE no inicia.
 
-Pendientes: compilar y ejecutar en Windows, probar WPF/SQLite/XLSX/watcher,
-PowerShell autorizado, publicación y pruebas HTTPS expresamente autorizadas.
-No confundir el catálogo completo de 58 comprobaciones con el subconjunto implementado.
+Pendientes: validación de esta versión en equipo propio y destino autorizado, pruebas WPF/SQLite/XLSX/watcher y HTTPS expresamente autorizado.
+No confundir el catálogo completo de 58 comprobaciones con el subconjunto implementado. La ampliación 0.2.0 incluye menú, red local, candidatos de runtimes, pruebas explícitas y ficha manual de seguridad; consulta [alcance y límites](docs/v0.2.md).
 
 ## Compilación en equipo propio (Windows)
 
@@ -31,8 +30,9 @@ No instalar dependencias en el equipo corporativo sin aprobación.
 
 ## Uso
 
-- Sin argumentos se muestra ayuda; no recolecta nada.
+- Sin argumentos en consola interactiva se abre el menú; requiere confirmación antes de recolectar. Con entrada/salida redirigidas, se muestra ayuda sin recolectar.
 - `Checker.Cli.exe --run --consent`: lectura local básica autorizada, solo consola.
+- `Checker.Cli.exe --run --consent --extended`: lectura local ampliada.
 - `Checker.Cli.exe --run --consent --json`: resultados saneados por consola.
 - `Checker.Cli.exe --run --consent --output "C:\ruta\autorizada"`: solicitud explícita de guardar JSON/HTML nuevos en una carpeta existente autorizada. No se sobrescriben archivos existentes.
 - `Checker.Cli.exe --run --consent --journal "C:\ruta\autorizada"`: bitácora JSONL optativa de marcadores y resultados, conservando los registros completos si termina inesperadamente. No se usa carpeta alternativa si falla.

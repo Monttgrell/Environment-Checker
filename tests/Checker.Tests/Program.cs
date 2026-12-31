@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using Checker.Core;
+using Checker.Cli;
 
 namespace Checker.Tests
 {
@@ -48,10 +49,28 @@ namespace Checker.Tests
                 var encoded = runner.Run(new[] { new Check("EC-TEST04", "HTML", "fixture", "test",
                     _ => new Observation(Status.Passed, "<script>demo</script>", "ninguna")) }, CancellationToken.None);
                 Assert(!ReportWriter.Html(encoded).Contains("<script>demo</script>"), "HTML escapado");
+                var explicitDiagnostic = Failure.Classify(new IOException(), "check", "file_read", "file_write");
+                var explicitRun = runner.Run(new[] { new Check("EC-TEST05", "Prueba sintética", "fixture", "storage",
+                    _ => new Observation(Status.Failed, explicitDiagnostic.Message, explicitDiagnostic.NextAction, explicitDiagnostic),
+                    3000, "explicit_local_write") }, CancellationToken.None);
+                Assert(explicitRun.Checks[0].Method == "explicit_local_write", "método explícito");
+                Assert(explicitRun.Checks[0].Diagnostic.Operation == "file_read", "operación específica conservada");
+                Assert(explicitRun.ProcessExitCode == 2, "fallo explícito conserva estado parcial");
+                var invalidRuntime = runner.Run(new[] { ExtendedChecks.RuntimeProbe("relative\\python.exe", "python.exe") }, CancellationToken.None);
+                Assert(invalidRuntime.Checks[0].Status == Status.Failed, "ruta no absoluta rechazada sin ejecutar");
+                Assert(!ReportWriter.Json(invalidRuntime).Contains("relative"), "ruta privada no exportada");
+                var deniedRuntime = false;
+                try { ExtendedChecks.RuntimeProbe("unknown.exe", "unknown.exe"); }
+                catch (ArgumentException) { deniedRuntime = true; }
+                Assert(deniedRuntime, "runtime desconocido rechazado");
                 string temp = Path.Combine(Path.GetTempPath(), "checker-test-" + Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(temp);
                 try
                 {
+                    var storage = runner.Run(new[] { ExtendedChecks.StorageProbe(temp) }, CancellationToken.None);
+                    Assert(storage.Checks[0].Status == Status.Passed, "prueba sintética de almacenamiento");
+                    Assert(Directory.GetFiles(temp).Length == 0, "archivo propio limpiado");
+                    Assert(!ReportWriter.Json(storage).Contains(temp), "ruta de prueba no exportada");
                     ReportWriter.SaveNew(report, temp);
                     Assert(Directory.GetFiles(temp).Length == 2, "dos reportes");
                     using (var journal = new Journal(temp, report))

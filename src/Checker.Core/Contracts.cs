@@ -50,7 +50,7 @@ namespace Checker.Core
     public sealed class RunReport
     {
         [DataMember(Name = "schema_version")] public string SchemaVersion { get; set; } = "1.0";
-        [DataMember(Name = "checker_version")] public string CheckerVersion { get; set; } = "0.1.0";
+        [DataMember(Name = "checker_version")] public string CheckerVersion { get; set; } = "0.2.0";
         [DataMember(Name = "run_id")] public string RunId { get; set; } = Guid.NewGuid().ToString("N");
         [DataMember(Name = "mode")] public string Mode { get; set; } = "local_read";
         [DataMember(Name = "timestamp")] public string Timestamp { get; set; } = DateTimeOffset.UtcNow.ToString("o");
@@ -67,11 +67,13 @@ namespace Checker.Core
         public string Status { get; }
         public string Evidence { get; }
         public string NextAction { get; }
-        public Observation(string status, string evidence, string nextAction)
+        public Diagnostic Diagnostic { get; }
+        public Observation(string status, string evidence, string nextAction, Diagnostic diagnostic = null)
         {
             Status = status ?? throw new ArgumentNullException(nameof(status));
             Evidence = evidence ?? "";
             NextAction = nextAction ?? "";
+            Diagnostic = diagnostic;
         }
     }
 
@@ -83,14 +85,16 @@ namespace Checker.Core
         public string Impact { get; }
         public Func<CancellationToken, Observation> Execute { get; }
         public int BudgetMs { get; }
+        public string Method { get; }
         public Check(string id, string title, string operation, string impact,
-            Func<CancellationToken, Observation> execute, int budgetMs = 3000)
+            Func<CancellationToken, Observation> execute, int budgetMs = 3000, string method = "local_read")
         {
             if (string.IsNullOrWhiteSpace(id) || budgetMs <= 0)
                 throw new ArgumentException("Identificador o presupuesto inválido");
             Id = id; Title = title; Operation = operation; Impact = impact;
             Execute = execute ?? throw new ArgumentNullException(nameof(execute));
             BudgetMs = budgetMs;
+            Method = method;
         }
     }
 }
