@@ -57,3 +57,7 @@ Especificación: [v0.3](docs/specification-v0.3.md).
 ## Publicación responsable
 
 Este repositorio contiene exclusivamente código, especificación técnica general y ejemplos sintéticos. Nunca confirmar en Git resultados de diagnósticos reales ni datos internos, aunque estén parcialmente saneados. La ficha manual depende de la revisión humana: los campos de texto libre no se anonimizan automáticamente. Los patrones de exclusión de Git son una protección adicional, no sustituyen revisar cada futuro commit.
+
+## Integración continua
+
+El workflow Windows CI compila, verifica las pruebas sintéticas y empaqueta un candidato portable sin firma con su checksum SHA-256 cuando finaliza correctamente en main. Consulta [configuración, descarga y limitaciones](docs/CI.md). No se recopilan informes reales en el runner; el control de datos sensibles en CI es adicional a la revisión antes de publicar.

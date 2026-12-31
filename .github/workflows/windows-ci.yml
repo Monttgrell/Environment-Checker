@@ -1,0 +1,97 @@
+name: Windows CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test-package:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Check public-source safety
+        run: |
+          node scripts/check-public-content.js --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Scanner self-test failed' }
+          node scripts/check-public-content.js
+          if ($LASTEXITCODE -ne 0) { throw 'Public-source check failed' }
+
+      - name: Build .NET Framework 4.8
+        run: |
+          dotnet build EnvironmentChecker.sln --configuration Release -p:ContinuousIntegrationBuild=true
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+
+      - name: Test C# diagnostics using synthetic fixtures
+        run: |
+          & ./tests/Checker.Tests/bin/Release/net48/Checker.Tests.exe
+          if ($LASTEXITCODE -ne 0) { throw 'C# tests failed' }
+
+      - name: Test manual HTML fallback
+        run: |
+          node tests/fallback.test.js
+          if ($LASTEXITCODE -ne 0) { throw 'JavaScript tests failed' }
+
+      - name: Smoke test CLI without collecting device information
+        run: |
+          $exe = './src/Checker.Cli/bin/Release/net48/Checker.Cli.exe'
+          & $exe --help
+          if ($LASTEXITCODE -ne 0) { throw 'Help failed' }
+          & $exe --run
+          if ($LASTEXITCODE -ne 3) { throw 'Missing consent was not rejected' }
+
+      - name: Package tested portable candidate
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          $source = './src/Checker.Cli/bin/Release/net48'
+          $stage = './dist/stage'
+          $out = './dist/upload'
+          New-Item -ItemType Directory -Path $stage, $out, "$stage/fallback" -Force | Out-Null
+          foreach ($name in @('Checker.Cli.exe', 'Checker.Core.dll')) {
+            Copy-Item "$source/$name" "$stage/$name" -ErrorAction Stop
+          }
+          if (Test-Path "$source/Checker.Cli.exe.config") {
+            Copy-Item "$source/Checker.Cli.exe.config" $stage
+          }
+          Copy-Item README.md "$stage/README.md"
+          Copy-Item fallback/checker.html, fallback/manual-checklist.md "$stage/fallback"
+          Set-Content -Path "$stage/BUILD.txt" -Value @(
+            'Environment Checker 0.1.0 - unsigned test candidate'
+            "Source commit: $env:GITHUB_SHA"
+            'Requires .NET Framework 4.8 or compatible runtime.'
+            'Use only in an authorized environment.'
+          ) -Encoding utf8
+          $zip = "$out/EnvironmentChecker-v0.1.0-portable.zip"
+          Compress-Archive -Path "$stage/*" -DestinationPath $zip
+          $hash = (Get-FileHash -Path $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path "$zip.sha256" -Value "$hash  EnvironmentChecker-v0.1.0-portable.zip" -Encoding ascii
+          $unpacked = './dist/verify-package'
+          Expand-Archive -Path $zip -DestinationPath $unpacked
+          & "$unpacked/Checker.Cli.exe" --help
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged executable smoke test failed' }
+
+      - name: Upload unsigned portable candidate and SHA-256
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: environment-checker-portable-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/upload/
+          if-no-files-found: error
+          retention-days: 14
