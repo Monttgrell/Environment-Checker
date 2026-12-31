@@ -52,10 +52,11 @@ jobs:
       - name: Smoke test CLI without collecting device information
         run: |
           $exe = './src/Checker.Cli/bin/Release/net48/Checker.Cli.exe'
-          & $exe --help
-          if ($LASTEXITCODE -ne 0) { throw 'Help failed' }
-          & $exe --run
-          if ($LASTEXITCODE -ne 3) { throw 'Missing consent was not rejected' }
+          $help = Start-Process -FilePath $exe -ArgumentList '--help' -NoNewWindow -Wait -PassThru
+          if ($help.ExitCode -ne 0) { throw 'Help failed' }
+          $rejected = Start-Process -FilePath $exe -ArgumentList '--run' -NoNewWindow -Wait -PassThru
+          if ($rejected.ExitCode -ne 3) { throw 'Missing consent was not rejected' }
+          Write-Host 'Expected missing-consent rejection (exit 3) confirmed.'
 
       - name: Package tested portable candidate
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
