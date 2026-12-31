@@ -1,0 +1,16 @@
+"use strict";
+const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert");
+const html = fs.readFileSync(path.join(__dirname, "../fallback/checker.html"), "utf8");
+const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+new vm.Script(script);
+assert(html.includes("connect-src 'none'"));
+assert(!script.includes("fetch(") && !script.includes("XMLHttpRequest"));
+const source = script.slice(script.indexOf("function buildRecord("), script.indexOf("function makePreview("));
+const ctx = vm.createContext({}); vm.runInContext(source, ctx);
+assert.throws(()=>ctx.buildRecord({consent:false},"2000-01-01"),/confirmación/);
+const data=ctx.buildRecord({consent:true,stage:"before_start",state:"not_started",check:"EC-R04",category:"UNKNOWN",confidence:"probable",auth:"pending",code:"",message:""},"2000-01-01");
+assert.strictEqual(data.run_state,"not_started");
+assert.strictEqual(data.checks[0].diagnostic.native_code,null);
+assert.strictEqual(data.checks[0].diagnostic.confidence,"undetermined");
+assert.strictEqual(data.checks[0].method,"manual");
+console.log("7 aserciones del fallback superadas; sintaxis JS válida.");

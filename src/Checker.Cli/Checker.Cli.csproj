@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <OutputType>Exe</OutputType>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <Deterministic>true</Deterministic>
+    <AssemblyName>Checker.Cli</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\Checker.Core\Checker.Core.csproj" /></ItemGroup>
+</Project>

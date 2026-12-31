@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Environment Checker · Registro manual</title>
+<style>
+body{font:16px/1.55 system-ui,sans-serif;background:#f5f6f8;color:#182338;margin:0}main{max-width:850px;margin:32px auto;padding:0 20px}section{background:white;padding:22px;border:1px solid #dce3eb;border-radius:10px;margin-bottom:16px}h1{font-size:28px}h2{font-size:20px}label{display:block;font-weight:600;margin:14px 0 4px}input,select,textarea{box-sizing:border-box;width:100%;padding:10px;font:inherit;border:1px solid #aab6c4;border-radius:5px}textarea{min-height:92px}button{font:inherit;font-weight:600;border:1px solid #0053e2;border-radius:6px;padding:10px 15px;background:#0053e2;color:white;margin:8px 4px 4px 0}button:disabled{opacity:.45}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef1f6;padding:12px;font-size:13px}.note{color:#4e5d70}.notice{padding-left:12px;border-left:4px solid #d97706}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:600px){.row{grid-template-columns:1fr}}@media print{button{display:none}body{background:white}}
+</style>
+</head>
+<body><main>
+<h1>Environment Checker — Ficha manual</h1>
+<p class="note">Registro local independiente del ejecutable · v0.1.0</p>
+<section class="notice"><strong>Solo diagnóstico autorizado.</strong> Si el ejecutable fue bloqueado, no vuelvas a intentar la ejecución ni eludir controles. Registra únicamente la evidencia visible y permitida. No ingreses IP, MAC, nombres de usuario/equipo, rutas, URLs internas, credenciales ni datos operacionales. No se realiza una inspección automática ni comunicación de red. Si no hay evidencia suficiente, selecciona causa indeterminada.</section>
+<section>
+<h2>Registro de incidente</h2>
+<label><input id="consent" type="checkbox" style="width:auto"> Confirmo que este registro manual está permitido y que la información será saneada.</label>
+<div class="row"><div><label for="stage">Etapa</label><select id="stage"><option value="delivery">Entrega</option><option value="before_start">Antes de iniciar</option><option value="runtime">Carga de runtime</option><option value="initialization">Inicialización</option><option value="check">Comprobación</option><option value="export">Exportación/cierre</option></select></div>
+<div><label for="state">Estado del programa</label><select id="state"><option value="not_started">No iniciado</option><option value="partial">Parcial</option><option value="aborted">Interrumpido</option><option value="completed">Completado con incidencia</option></select></div></div>
+<label for="check">Comprobación / ID (si se conoce)</label><input id="check" placeholder="EC-R04" maxlength="30">
+<label for="operation">Operación concreta (descripción saneada)</label><input id="operation" maxlength="120" placeholder="Abrir ejecutable autorizado">
+<div class="row"><div><label for="code">Código nativo visible (opcional)</label><input id="code" maxlength="32" placeholder="No disponible"></div><div><label for="codeSystem">Sistema de código</label><select id="codeSystem"><option value="unknown">Desconocido / no disponible</option><option>Win32</option><option>HRESULT</option><option>HTTP</option><option>SQLite</option><option value="process_exit">Salida del proceso</option></select></div></div>
+<label for="message">Mensaje visible saneado (no pegar registros crudos)</label><textarea id="message" maxlength="400" placeholder="Transcribe solo el texto técnico permitido; si no existe, déjalo vacío."></textarea>
+<label for="last">Último paso confirmado</label><input id="last" maxlength="120" placeholder="No inició">
+<div class="row"><div><label for="category">Clasificación</label><select id="category"><option value="UNKNOWN">Indeterminada</option><option>DELIVERY_OR_INTEGRITY</option><option>EXECUTION_DENIED</option><option>RUNTIME_MISSING</option><option>DEPENDENCY_LOAD</option><option>ARCHITECTURE_MISMATCH</option><option>FILE_ACCESS</option><option>DATABASE_IO</option><option>REPORT_EXPORT</option><option>TIMEOUT</option></select></div><div><label for="confidence">Certeza</label><select id="confidence"><option value="undetermined">Indeterminada</option><option value="probable">Probable</option><option value="confirmed_observed_error">Error observado confirmado</option></select></div></div>
+<label for="missing">Evidencia faltante</label><textarea id="missing" maxlength="300"></textarea>
+<label for="next">Siguiente acción autorizada</label><textarea id="next" maxlength="300">Solicitar validación al responsable autorizado; no modificar controles.</textarea>
+<label for="auth">Autorización (independiente de compatibilidad)</label><select id="auth"><option>pending</option><option>approved</option><option>denied</option></select>
+<button id="preview" type="button">Previsualizar ficha</button><button id="download" type="button" disabled>Guardar JSON local</button>
+<p id="status" role="status"></p>
+</section>
+<section><h2>Previsualización</h2><p class="note">Revisa cada dato antes de guardar. No hay almacenamiento automático.</p><pre id="result">Sin ficha generada.</pre></section>
+</main>
+<script>
+"use strict";
+const byId=id=>document.getElementById(id);
+let record=null;
+const value=id=>byId(id).value.trim();
+function buildRecord(values, date) {
+  if (!values.consent) throw new Error("Se requiere confirmación del registro autorizado.");
+  return {
+    schema_version:"1.0",checker_version:"0.1.0",mode:"manual",timestamp:date,
+    run_state:values.state,checks:[{id:values.check || "EC-R04",status:"manual_review",
+      method:"manual",authorization:values.auth,diagnostic:{
+      stage:values.stage,operation:values.operation || "no especificada",
+      native_code:values.code || null,code_system:values.code ? values.codeSystem : null,
+      message_sanitized:values.message || "No se dispone de mensaje.",
+      evidence_source:"manual_observation",last_completed_step:values.last || "desconocido",
+      cause_category:values.category,confidence:values.category==="UNKNOWN" ? "undetermined" : values.confidence,
+      missing_evidence:values.missing || "Causa raíz pendiente de confirmación.",next_action:values.next
+    }}]
+  };
+}
+function makePreview(){
+  try{
+    const fields={consent:byId("consent").checked};
+    ["stage","state","check","operation","code","codeSystem","message","last","category","confidence","missing","next","auth"].forEach(id=>{fields[id]=value(id)});
+    record=buildRecord(fields,new Date().toISOString());
+    byId("result").textContent=JSON.stringify(record,null,2);
+    byId("status").textContent="Revisa el contenido antes de guardar.";
+    byId("download").disabled=false;
+  }catch(e){record=null;byId("download").disabled=true;byId("status").textContent=e.message;}
+}
+byId("preview").addEventListener("click",makePreview);
+document.querySelectorAll("input, textarea, select").forEach(el=>el.addEventListener("input",()=>{record=null;byId("download").disabled=true;byId("status").textContent="Cambios pendientes de previsualización.";}));
+byId("download").addEventListener("click",()=>{
+  if(!record || !byId("consent").checked) return;
+  const url=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:"application/json"}));
+  const a=document.createElement("a");a.href=url;a.download="diagnostic-manual.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  byId("status").textContent="Solicitud de guardado enviada al navegador; verifica la ubicación autorizada.";
+});
+</script>
+</body></html>
